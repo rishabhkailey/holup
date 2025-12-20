@@ -1,0 +1,17 @@
+global_vars_named_groups: 
+  - '((-n|--namespace)(=|\s+)(?P<NAMESPACE>[^\s]+))'
+  - '((-c|--context)(=|\s+)(?P<CONTEXT>[^\s]+))'
+rules:
+  - pattern: 'kubectl\s+(delete|replace|edit|drain|patch|label|annotate|rollout\s+(restart|undo)|scale)'
+    message: >
+      [DANGER] Run "{{.INPUT_CMD}}" on cluster "{{default (exec "kubectl config current-context") .CONTEXT}}" 
+      in namespace "{{default (exec "kubectl config view --minify --output 'jsonpath={..namespace}'") .NAMESPACE}}"
+      ?
+  - pattern: 'kafkactl\s+(delete\s+(topic|group|node)|reset\s+offsets|produce|alter|create)'
+    message: >
+      [WARNING] You are about to run a destructive command:
+      "{{.INPUT_CMD}}"
+      Target Cluster: "{{default (exec "kafkactl config current-context") .CONTEXT}}"
+      
+      Are you sure you want to proceed?
+  
