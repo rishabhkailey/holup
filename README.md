@@ -19,6 +19,7 @@ This is done using a config file with patterns.
 ### Sample config
 
 ```yaml
+# regex named groups that can be used in the confirmation message
 global_vars_named_groups:
   - '((-n|--namespace)(=|\s+)(?P<NAMESPACE>[^\s]+))'
   - '((-c|--context)(=|\s+)(?P<CONTEXT>[^\s]+))'
@@ -59,12 +60,43 @@ k delete pod -n test abc
 You must press `y` to continue.  
 If you press `n`, the command is stopped.
 
+## Environment Variables & Skipping Checks
+
+Sometimes you need to bypass checks (e.g., in automation scripts). You can control **holup** using the following environment variables:
+
+### 1. Skip Always
+Set `HOLUP_SKIP_USER_INPUT` to `true` or `1`. Holup will allow the command to proceed without asking for confirmation.
+
+```bash
+export HOLUP_SKIP_USER_INPUT=true
+```
+
+### 2. Skip Temporarily (Snooze)
+Set `HOLUP_SKIP_USER_INPUT_UNTIL` to a Unix Epoch Timestamp. Holup will skip confirmation checks until that time is reached.
+
+#### Helper Command
+To make this easier, you can add a helper function to your shell to skip checks for a specific number of seconds:
+
+```bash
+# Add to ~/.zshrc or ~/.bashrc
+holup_skip() {
+    # Sets the variable to current time + N seconds
+    export HOLUP_SKIP_USER_INPUT_UNTIL=$(($(date +%s) + $1))
+    echo "holup: Skipping checks for the next $1 seconds"
+}
+```
+
+**Usage:**
+```bash
+# Skip checks for 5 minutes (300 seconds)
+holup_skip 300
+```
+
 ## How it works (simple)
 
 - holup checks your command
 - It compares the command with your defined patterns
 - If a pattern matches:
-  - It finds cluster and namespace
   - Shows a warning message
   - Waits for confirmation
 
@@ -87,6 +119,12 @@ cat <<EOF | tee ~/holup.sh
 alias kubectl="holup kubectl"
 alias k="holup kubectl"
 alias kafkactl="holup kafkactl"
+
+# Helper to snooze holup for N seconds
+holup_skip() {
+    export HOLUP_SKIP_USER_INPUT_UNTIL=\$((\$(date +%s) + \$1))
+    echo "holup: Skipping checks for the next \$1 seconds"
+}
 EOF
 ```
 
