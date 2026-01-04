@@ -6,9 +6,11 @@ import (
 	"os/signal"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"syscall"
 	"text/template"
+	"time"
 
 	"github.com/Masterminds/sprig/v3"
 	"github.com/mattn/go-shellwords"
@@ -26,29 +28,52 @@ type config struct {
 	Rules                 []rule   `yaml:"rules"`
 }
 
+func skipUserInput() bool {
+	skipEnv := os.Getenv("HOLUP_SKIP_USER_INPUT")
+	if skipEnv == "true" || skipEnv == "1" {
+		return true
+	}
+	// epoch time in seconds
+	skipUntil := os.Getenv("HOLUP_SKIP_USER_INPUT_UNTIL")
+	if skipUntil != "" {
+		skipUntilInt, err := strconv.ParseInt(skipUntil, 10, 64)
+		if err != nil {
+			fmt.Printf("failed to parse HOLUP_SKIP_USER_INPUT_UNTIL: %v\n", err)
+			return false
+		}
+		if time.Now().Unix() < skipUntilInt {
+			return true
+		}
+	}
+	return false
+}
+
 func main() {
 	inputCmd := getinputCmd()
 	go exitOnSignal()
-	cfg, err := getConfig()
-	if err != nil {
-		panic("failed to load config: " + err.Error())
-	}
 
-	rule := getMatchingRule(inputCmd, cfg.Rules)
-	if rule != nil {
-		message, err := renderMessage(*rule)
+	if !skipUserInput() {
+		cfg, err := getConfig()
 		if err != nil {
-			fmt.Printf("failed to render message: %v", err)
-			os.Exit(1)
+			panic("failed to load config: " + err.Error())
 		}
-		input, err := getUserConfirmation(message)
-		if err != nil {
-			fmt.Printf("encountered error, aborting the execution: %v", err)
-			os.Exit(1)
-		}
-		if !input {
-			fmt.Printf("aborting...")
-			os.Exit(0)
+
+		rule := getMatchingRule(inputCmd, cfg.Rules)
+		if rule != nil {
+			message, err := renderMessage(*rule)
+			if err != nil {
+				fmt.Printf("failed to render message: %v", err)
+				os.Exit(1)
+			}
+			input, err := getUserConfirmation(message)
+			if err != nil {
+				fmt.Printf("encountered error, aborting the execution: %v", err)
+				os.Exit(1)
+			}
+			if !input {
+				fmt.Printf("aborting...")
+				os.Exit(0)
+			}
 		}
 	}
 
