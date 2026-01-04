@@ -11,25 +11,25 @@ import (
 )
 
 var runningCommandsMap = make(map[*exec.Cmd]struct{})
-var runningCommandsMapLock = sync.Mutex{}
+var runningCommandsMutex = sync.Mutex{}
 
 func registerRunningCommand(c *exec.Cmd) {
-	runningCommandsMapLock.Lock()
-	defer runningCommandsMapLock.Unlock()
+	runningCommandsMutex.Lock()
+	defer runningCommandsMutex.Unlock()
 	debugLog("registering running command: %s", strings.Join(c.Args, " "))
 	runningCommandsMap[c] = struct{}{}
 }
 
 func unregisterRunningCommand(c *exec.Cmd) {
-	runningCommandsMapLock.Lock()
-	defer runningCommandsMapLock.Unlock()
+	runningCommandsMutex.Lock()
+	defer runningCommandsMutex.Unlock()
 	debugLog("unregistering running command: %s", strings.Join(c.Args, " "))
 	delete(runningCommandsMap, c)
 }
 
 func broadcastSignalToRunningCommands(sig os.Signal) {
-	runningCommandsMapLock.Lock()
-	defer runningCommandsMapLock.Unlock()
+	runningCommandsMutex.Lock()
+	defer runningCommandsMutex.Unlock()
 	for c := range runningCommandsMap {
 		if c.Process == nil {
 			continue
@@ -57,10 +57,10 @@ func runCommand(cmdParts []string, directOutput bool) (output string, err error)
 	} else {
 		cmd = exec.Command(cmdParts[0], cmdParts[1:]...)
 	}
-	cmd.Stdin = os.Stdin
 	registerRunningCommand(cmd)
 	defer unregisterRunningCommand(cmd)
 	if directOutput {
+		cmd.Stdin = os.Stdin
 		cmd.Stderr = os.Stderr
 		cmd.Stdout = os.Stdout
 		err = cmd.Run()
