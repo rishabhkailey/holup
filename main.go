@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Masterminds/sprig/v3"
+	"github.com/fatih/color"
 	"github.com/mattn/go-shellwords"
 	"gopkg.in/yaml.v2"
 )
@@ -71,7 +72,7 @@ func main() {
 				os.Exit(1)
 			}
 			if !input {
-				fmt.Printf("aborting...")
+				fmt.Println("aborting...")
 				os.Exit(0)
 			}
 		}
@@ -144,6 +145,46 @@ func templateExecFn(cmd string) string {
 	return strings.Trim(output, "\n")
 }
 
+// List of supported colors - BlackString, RedString, GreenString, YellowString, BlueString, MagentaString, CyanString, WhiteString, HiBlack, HiRed, HiGreen, HiYellow, HiBlue, HiMagenta, HiCyan, HiWhite, HiBlackString, HiRedString, HiGreenString, HiYellowString, HiBlueString, HiMagentaString, HiCyanString, HiWhiteString
+func templateColorFn(colorName string, text string) string {
+	switch strings.ToLower(colorName) {
+	case "black":
+		return color.BlackString(text)
+	case "red":
+		return color.RedString(text)
+	case "green":
+		return color.GreenString(text)
+	case "yellow":
+		return color.YellowString(text)
+	case "blue":
+		return color.BlueString(text)
+	case "magenta":
+		return color.MagentaString(text)
+	case "cyan":
+		return color.CyanString(text)
+	case "white":
+		return color.WhiteString(text)
+	case "hiblack":
+		return color.HiBlackString(text)
+	case "hired":
+		return color.HiRedString(text)
+	case "higreen":
+		return color.HiGreenString(text)
+	case "hiyellow":
+		return color.HiYellowString(text)
+	case "hiblue":
+		return color.HiBlueString(text)
+	case "himagenta":
+		return color.HiMagentaString(text)
+	case "hicyan":
+		return color.HiCyanString(text)
+	case "hiwhite":
+		return color.HiWhiteString(text)
+	default:
+		return text
+	}
+}
+
 func renderMessage(rule rule) (string, error) {
 	if rule.Message == "" {
 		return "", nil
@@ -151,7 +192,8 @@ func renderMessage(rule rule) (string, error) {
 	messageTemplate, err := template.New("message").
 		Funcs(sprig.FuncMap()). // spig functions
 		Funcs(template.FuncMap{ //custom functions
-			"exec": templateExecFn,
+			"exec":  templateExecFn,
+			"color": templateColorFn,
 		},
 		).
 		Parse(rule.Message)

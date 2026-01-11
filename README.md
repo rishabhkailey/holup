@@ -18,6 +18,7 @@ This is done using a config file with patterns.
 
 ### Sample config
 
+`~/.holup/config.yaml`
 ```yaml
 # regex named groups that can be used in the confirmation message
 global_vars_named_groups:
@@ -47,15 +48,11 @@ rules:
 
 ### Command you type
 ```bash
-k delete pod -n test abc
+k delete pod -n test abc --context prod-cluster
 ```
 
 ### What holup shows
-```bash
-[DANGER] Run "kubectl delete pod -n test abc" on cluster "prod-cluster" in namespace "test" ?
-
-[y/n]:
-```
+![failed to load holup example output image](.github/images/hol-example-output-01.png)
 
 You must press `y` to continue.  
 If you press `n`, the command is stopped.
@@ -64,14 +61,21 @@ If you press `n`, the command is stopped.
 
 Sometimes you need to bypass checks (e.g., in automation scripts). You can control **holup** using the following environment variables:
 
-### 1. Skip Always
+### 1. Config Path
+Set `HOLUP_CONFIG` to specify a custom config file location. Defaults to `~/.holup/config.yaml`.
+
+```bash
+export HOLUP_CONFIG=/path/to/config.yaml
+```
+
+### 2. Skip Always
 Set `HOLUP_SKIP_USER_INPUT` to `true` or `1`. Holup will allow the command to proceed without asking for confirmation.
 
 ```bash
 export HOLUP_SKIP_USER_INPUT=true
 ```
 
-### 2. Skip Temporarily (Snooze)
+### 3. Skip Temporarily (Snooze)
 Set `HOLUP_SKIP_USER_INPUT_UNTIL` to a Unix Epoch Timestamp. Holup will skip confirmation checks until that time is reached.
 
 #### Helper Command

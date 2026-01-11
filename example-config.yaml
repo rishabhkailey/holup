@@ -2,16 +2,25 @@ global_vars_named_groups:
   - '((-n|--namespace)(=|\s+)(?P<NAMESPACE>[^\s]+))'
   - '((-c|--context)(=|\s+)(?P<CONTEXT>[^\s]+))'
 rules:
-  - pattern: 'kubectl\s+(delete|replace|edit|drain|patch|label|annotate|rollout\s+(restart|undo)|scale)'
+  # simple example with only pattern and message
+  - pattern: 'rm\s+-rf'
     message: >
-      [DANGER] Run "{{.INPUT_CMD}}" on cluster "{{default (exec "kubectl config current-context") .CONTEXT}}" 
-      in namespace "{{default (exec "kubectl config view --minify --output 'jsonpath={..namespace}'") .NAMESPACE}}"
-      ?
+      Warning: You are about to run a destructive command: "{{.INPUT_CMD}}"
+      Are you sure you want to proceed?
+
+  # example with "exec" function to get current git branch
+  - pattern: 'git\s+push\s+.*--force'
+    message: >
+      Warning: Force push detected on branch "{{exec "git branch --show-current"}}"
+      Command: "{{.INPUT_CMD}}"
+      Continue?
+
+  # examples with "exec", "color" functions and named groups
+  - pattern: 'kubectl\s+(delete|apply|replace|edit|drain|patch|label|annotate|rollout\s+(restart|undo)|scale)'
+    message: >
+      {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kubectl config current-context") .CONTEXT)}}
+      in namespace {{color "higreen" (default (exec "kubectl config view --minify --output 'jsonpath={..namespace}'") .NAMESPACE)}}?
+  
   - pattern: 'kafkactl\s+(delete\s+(topic|group|node)|reset\s+offsets|produce|alter|create)'
     message: >
-      [WARNING] You are about to run a destructive command:
-      "{{.INPUT_CMD}}"
-      Target Cluster: "{{default (exec "kafkactl config current-context") .CONTEXT}}"
-      
-      Are you sure you want to proceed?
-  
+      {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kafkactl config current-context") .CONTEXT)}}?
