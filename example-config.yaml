@@ -1,6 +1,7 @@
-global_vars_named_groups: 
+global_vars_named_groups:
   - '((-n|--namespace)(=|\s+)(?P<NAMESPACE>[^\s]+))'
-  - '((-c|--context)(=|\s+)(?P<CONTEXT>[^\s]+))'
+  - '((--context)(=|\s+)(?P<CONTEXT>[^\s]+))'
+
 rules:
   # simple example with only pattern and message
   - pattern: 'rm\s+-rf'
@@ -16,11 +17,11 @@ rules:
       Continue?
 
   # examples with "exec", "color" functions and named groups
-  - pattern: 'kubectl\s+(delete|apply|replace|edit|drain|patch|label|annotate|rollout\s+(restart|undo)|scale)'
+  - pattern: 'kubectl\s+(delete|create|apply|replace|edit|drain|patch|label|annotate|rollout\s+(restart|undo)|scale)'
     message: >
       {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kubectl config current-context") .CONTEXT)}}
       in namespace {{color "higreen" (default (exec "kubectl config view --minify --output 'jsonpath={..namespace}'") .NAMESPACE)}}?
   
-  - pattern: 'kafkactl\s+(delete\s+(topic|group|node)|reset\s+offsets|produce|alter|create)'
+  - pattern: 'kafkactl\s+(delete|attach|create|reset|produce|alter)'
     message: >
       {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kafkactl config current-context") .CONTEXT)}}?
