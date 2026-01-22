@@ -135,7 +135,7 @@ rules:
       {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kubectl config current-context") .CONTEXT)}}
       in namespace {{color "higreen" (default (exec "kubectl config view --minify --output 'jsonpath={..namespace}'") .NAMESPACE)}}?
   
-  - pattern: 'kafkactl\s+(delete|attach|create|reset|produce|alter|create)'
+  - pattern: 'kafkactl\s+(delete|attach|create|reset|produce|alter)'
     message: >
       {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kafkactl config current-context") .CONTEXT)}}?
 ```
