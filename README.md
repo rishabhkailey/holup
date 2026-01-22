@@ -114,7 +114,39 @@ chmod +x holup
 sudo mv holup /usr/local/bin/holup
 ```
 
-### 2. Set aliases
+### 2. Create config file
+
+Create the config directory and file:
+
+```bash
+mkdir -p ~/.holup
+```
+
+Create `~/.holup/config.yaml` with the following content:
+
+```yaml
+global_vars_named_groups: 
+  - '((-n|--namespace)(=|\s+)(?P<NAMESPACE>[^\s]+))'
+  - '((--context)(=|\s+)(?P<CONTEXT>[^\s]+))'
+
+rules:
+  - pattern: 'kubectl\s+(delete|create|apply|replace|edit|drain|patch|label|annotate|rollout\s+(restart|undo)|scale)'
+    message: >
+      {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kubectl config current-context") .CONTEXT)}}
+      in namespace {{color "higreen" (default (exec "kubectl config view --minify --output 'jsonpath={..namespace}'") .NAMESPACE)}}?
+  
+  - pattern: 'kafkactl\s+(delete|attach|create|reset|produce|alter)'
+    message: >
+      {{color "hired" "[WARNING]"}} Run "{{color "hiyellow" .INPUT_CMD}}" on cluster {{color "hicyan" (default (exec "kafkactl config current-context") .CONTEXT)}}?
+```
+
+This config will:
+- Catch risky `kubectl` commands (delete, apply, scale, etc.)
+- Catch risky `kafkactl` commands (delete, create, alter, etc.)
+- Show colorized warnings with cluster and namespace info
+- Extract namespace and context from command flags
+
+### 3. Set aliases
 
 This makes sure `kubectl` and `kafkactl` go through **holup**.
 
